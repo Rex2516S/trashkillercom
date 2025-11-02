@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows回收站清空工具</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333333;
+            --header-bg: #f0f0f0;
+            --card-bg: #f8f8f8;
+            --accent-color: #2e7d32;
+            --button-bg: #2e7d32;
+            --button-text: #ffffff;
+            --border-color: #dddddd;
+            --link-color: #1b5e20;
+            --code-bg: #f5f5f5;
+            --code-border: #e0e0e0;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a1a1a;
+                --text-color: #e0e0e0;
+                --header-bg: #2d2d2d;
+                --card-bg: #252525;
+                --accent-color: #4caf50;
+                --button-bg: #4caf50;
+                --button-text: #ffffff;
+                --border-color: #444444;
+                --link-color: #66bb6a;
+                --code-bg: #2a2a2a;
+                --code-border: #444444;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            flex: 1;
+        }
+
+        header {
+            background-color: var(--header-bg);
+            padding: 20px 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            color: var(--accent-color);
+            font-size: 2.2rem;
+        }
+
+        .lang-switcher {
+            display: flex;
+            gap: 10px;
+        }
+
+        .lang-btn {
+            background-color: var(--button-bg);
+            color: var(--button-text);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .lang-btn:hover {
+            opacity: 0.9;
+        }
+
+        .lang-btn.active {
+            box-shadow: 0 0 0 2px var(--accent-color);
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+        }
+
+        h3 {
+            color: var(--accent-color);
+            margin: 20px 0 10px;
+            font-size: 1.3rem;
+        }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .feature-card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--accent-color);
+        }
+
+        .code-block {
+            background-color: var(--code-bg);
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            margin: 15px 0;
+            overflow-x: auto;
+            border: 1px solid var(--code-border);
+            line-height: 1.4;
+        }
+
+        .code-block code {
+            display: block;
+            white-space: pre;
+        }
+
+        .author {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .bottom-links {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+            margin-bottom: 20px;
+        }
+
+        .link-btn {
+            display: inline-block;
+            background-color: var(--button-bg);
+            color: var(--button-text);
+            text-decoration: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .link-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .instructions {
+            margin: 20px 0;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .features {
+                grid-template-columns: 1fr;
+            }
+            
+            .bottom-links {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <h1 data-lang="zh">Windows回收站清空工具</h1>
+                <div class="lang-switcher">
+                    <button class="lang-btn active" id="lang-zh">中文</button>
+                    <button class="lang-btn" id="lang-en">English</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <section class="card">
+            <h2 data-lang="zh">工具简介</h2>
+            <p data-lang="zh">这是一个用于Windows系统的回收站自动清空工具。该脚本使用Python编写，可以静默清空回收站，无需用户确认，适合用于自动化任务或定期清理。</p>
+            
+            <h3 data-lang="zh">功能特点</h3>
+            <ul>
+                <li data-lang="zh">静默清空回收站，无需用户确认</li>
+                <li data-lang="zh">不显示进度对话框和声音提示</li>
+                <li data-lang="zh">记录操作日志，便于跟踪执行情况</li>
+                <li data-lang="zh">使用Windows API，确保兼容性和稳定性</li>
+                <li data-lang="zh">适合集成到自动化脚本或任务计划中</li>
+            </ul>
+        </section>
+
+        <section class="card">
+            <h2 data-lang="zh">源代码</h2>
+            <p data-lang="zh">以下是完整的Python源代码，保存为<code>verwindows.py</code>文件即可使用：</p>
+            
+            <div class="code-block">
+                <code># auto_empty_trash.py  (Windows)
+import os
+import winshell
+from win32com.shell import shell, shellcon
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s  %(message)s',
+    handlers=[logging.FileHandler('empty_trash.log', encoding='utf-8')]
+)
+
+def empty_recycle_bin():
+    """静默清空回收站，不提示确认"""
+    try:
+        # 0 表示不显示进度对话框
+        shell.SHEmptyRecycleBin(None, None, shellcon.SHERB_NOCONFIRMATION |
+                                              shellcon.SHERB_NOPROGRESSUI |
+                                              shellcon.SHERB_NOSOUND)
+        logging.info('回收站已清空。')
+    except Exception as e:
+        logging.error(f'清空失败：{e}')
+
+if __name__ == '__main__':
+    empty_recycle_bin()</code>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2 data-lang="zh">使用说明</h2>
+            <div class="instructions">
+                <ol>
+                    <li data-lang="zh">将上述代码保存为<code>verwindows.py</code>文件</li>
+                    <li data-lang="zh">确保已安装Python和必要的库：<code>pip install pywin32 winshell</code></li>
+                    <li data-lang="zh">直接运行脚本：<code>python verwindows.py</code></li>
+                    <li data-lang="zh">查看生成的<code>empty_trash.log</code>文件了解执行情况</li>
+                </ol>
+            </div>
+            
+            <h3 data-lang="zh">高级用法</h3>
+            <p data-lang="zh">您可以将此脚本添加到Windows任务计划程序中，实现定期自动清空回收站：</p>
+            <ul>
+                <li data-lang="zh">打开"任务计划程序"</li>
+                <li data-lang="zh">创建基本任务</li>
+                <li data-lang="zh">设置触发器（例如每周一次）</li>
+                <li data-lang="zh">设置操作为"启动程序"，指向Python解释器和脚本路径</li>
+            </ul>
+        </section>
+
+        <section class="features">
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3 data-lang="zh">安全可靠</h3>
+                <p data-lang="zh">使用Windows原生API，确保操作的安全性和稳定性，不会对系统造成损害。</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">⚙️</div>
+                <h3 data-lang="zh">易于集成</h3>
+                <p data-lang="zh">代码简洁，易于集成到其他Python项目或自动化流程中，提供灵活的调用方式。</p>
+            </div>
+            
+            <div class="feature-card">
+                <div class="feature-icon">📝</div>
+                <h3 data-lang="zh">详细日志</h3>
+                <p data-lang="zh">完整的日志记录功能，便于跟踪脚本执行情况和排查问题。</p>
+            </div>
+        </section>
+
+        <div class="bottom-links">
+            <a href="https://github.com/Rex2516S/windows-trash-killer" class="link-btn" target="_blank" data-lang="zh">GitHub源码</a>
+            <a href="https://wwye.lanzouu.com/ipoKT39xo71i" class="link-btn" target="_blank" data-lang="zh">下载脚本</a>
+        </div>
+
+        <div class="author">
+            by:kyle_A_10000
+        </div>
+    </div>
+
+    <script>
+        // 语言切换功能
+        const langZhBtn = document.getElementById('lang-zh');
+        const langEnBtn = document.getElementById('lang-en');
+        
+        // 语言文本映射
+        const translations = {
+            zh: {
+                // 标题
+                "Windows回收站清空工具": "Windows回收站清空工具",
+                
+                // 工具简介
+                "工具简介": "工具简介",
+                "这是一个用于Windows系统的回收站自动清空工具。该脚本使用Python编写，可以静默清空回收站，无需用户确认，适合用于自动化任务或定期清理。": "这是一个用于Windows系统的回收站自动清空工具。该脚本使用Python编写，可以静默清空回收站，无需用户确认，适合用于自动化任务或定期清理。",
+                "功能特点": "功能特点",
+                "静默清空回收站，无需用户确认": "静默清空回收站，无需用户确认",
+                "不显示进度对话框和声音提示": "不显示进度对话框和声音提示",
+                "记录操作日志，便于跟踪执行情况": "记录操作日志，便于跟踪执行情况",
+                "使用Windows API，确保兼容性和稳定性": "使用Windows API，确保兼容性和稳定性",
+                "适合集成到自动化脚本或任务计划中": "适合集成到自动化脚本或任务计划中",
+                
+                // 源代码
+                "源代码": "源代码",
+                "以下是完整的Python源代码，保存为<code>verwindows.py</code>文件即可使用：": "以下是完整的Python源代码，保存为<code>verwindows.py</code>文件即可使用：",
+                
+                // 使用说明
+                "使用说明": "使用说明",
+                "将上述代码保存为<code>verwindows.py</code>文件": "将上述代码保存为<code>verwindows.py</code>文件",
+                "确保已安装Python和必要的库：<code>pip install pywin32 winshell</code>": "确保已安装Python和必要的库：<code>pip install pywin32 winshell</code>",
+                "直接运行脚本：<code>python verwindows.py</code>": "直接运行脚本：<code>python verwindows.py</code>",
+                "查看生成的<code>empty_trash.log</code>文件了解执行情况": "查看生成的<code>empty_trash.log</code>文件了解执行情况",
+                "高级用法": "高级用法",
+                "您可以将此脚本添加到Windows任务计划程序中，实现定期自动清空回收站：": "您可以将此脚本添加到Windows任务计划程序中，实现定期自动清空回收站：",
+                "打开\"任务计划程序\"": "打开\"任务计划程序\"",
+                "创建基本任务": "创建基本任务",
+                "设置触发器（例如每周一次）": "设置触发器（例如每周一次）",
+                "设置操作为\"启动程序\"，指向Python解释器和脚本路径": "设置操作为\"启动程序\"，指向Python解释器和脚本路径",
+                
+                // 功能卡片
+                "安全可靠": "安全可靠",
+                "使用Windows原生API，确保操作的安全性和稳定性，不会对系统造成损害。": "使用Windows原生API，确保操作的安全性和稳定性，不会对系统造成损害。",
+                "易于集成": "易于集成",
+                "代码简洁，易于集成到其他Python项目或自动化流程中，提供灵活的调用方式。": "代码简洁，易于集成到其他Python项目或自动化流程中，提供灵活的调用方式。",
+                "详细日志": "详细日志",
+                "完整的日志记录功能，便于跟踪脚本执行情况和排查问题。": "完整的日志记录功能，便于跟踪脚本执行情况和排查问题。",
+                
+                // 底部按钮
+                "GitHub源码": "GitHub源码",
+                "下载脚本": "下载脚本"
+            },
+            en: {
+                // 标题
+                "Windows回收站清空工具": "Windows Recycle Bin Cleaner",
+                
+                // 工具简介
+                "工具简介": "Tool Introduction",
+                "这是一个用于Windows系统的回收站自动清空工具。该脚本使用Python编写，可以静默清空回收站，无需用户确认，适合用于自动化任务或定期清理。": "This is an automatic recycle bin cleaning tool for Windows systems. The script is written in Python and can silently empty the recycle bin without user confirmation, suitable for automation tasks or regular cleaning.",
+                "功能特点": "Features",
+                "静默清空回收站，无需用户确认": "Silently empty recycle bin without user confirmation",
+                "不显示进度对话框和声音提示": "No progress dialog or sound prompts",
+                "记录操作日志，便于跟踪执行情况": "Log operations for easy tracking of execution",
+                "使用Windows API，确保兼容性和稳定性": "Use Windows API to ensure compatibility and stability",
+                "适合集成到自动化脚本或任务计划中": "Suitable for integration into automation scripts or task schedules",
+                
+                // 源代码
+                "源代码": "Source Code",
+                "以下是完整的Python源代码，保存为<code>verwindows.py</code>文件即可使用：": "The following is the complete Python source code. Save it as <code>verwindows.py</code> to use:",
+                
+                // 使用说明
+                "使用说明": "Usage Instructions",
+                "将上述代码保存为<code>verwindows.py</code>文件": "Save the above code as <code>verwindows.py</code> file",
+                "确保已安装Python和必要的库：<code>pip install pywin32 winshell</code>": "Make sure Python and required libraries are installed: <code>pip install pywin32 winshell</code>",
+                "直接运行脚本：<code>python verwindows.py</code>": "Run the script directly: <code>python verwindows.py</code>",
+                "查看生成的<code>empty_trash.log</code>文件了解执行情况": "Check the generated <code>empty_trash.log</code> file for execution details",
+                "高级用法": "Advanced Usage",
+                "您可以将此脚本添加到Windows任务计划程序中，实现定期自动清空回收站：": "You can add this script to Windows Task Scheduler to achieve regular automatic emptying of the recycle bin:",
+                "打开\"任务计划程序\"": "Open \"Task Scheduler\"",
+                "创建基本任务": "Create a basic task",
+                "设置触发器（例如每周一次）": "Set trigger (e.g., once a week)",
+                "设置操作为\"启动程序\"，指向Python解释器和脚本路径": "Set action as \"Start a program\", pointing to Python interpreter and script path",
+                
+                // 功能卡片
+                "安全可靠": "Safe & Reliable",
+                "使用Windows原生API，确保操作的安全性和稳定性，不会对系统造成损害。": "Uses native Windows API to ensure operational safety and stability without harming the system.",
+                "易于集成": "Easy Integration",
+                "代码简洁，易于集成到其他Python项目或自动化流程中，提供灵活的调用方式。": "Concise code that's easy to integrate into other Python projects or automation workflows with flexible calling methods.",
+                "详细日志": "Detailed Logging",
+                "完整的日志记录功能，便于跟踪脚本执行情况和排查问题。": "Complete logging functionality for easy tracking of script execution and troubleshooting.",
+                
+                // 底部按钮
+                "GitHub源码": "GitHub Source",
+                "下载脚本": "Download Script"
+            }
+        };
+
+        // 初始化语言
+        function initLanguage() {
+            const savedLang = localStorage.getItem('language') || 'zh';
+            setLanguage(savedLang);
+            updateActiveLangButton(savedLang);
+        }
+        
+        // 设置语言
+        function setLanguage(lang) {
+            document.documentElement.setAttribute('lang', lang);
+            localStorage.setItem('language', lang);
+            
+            // 更新所有带有data-lang属性的元素
+            const elements = document.querySelectorAll('[data-lang]');
+            elements.forEach(element => {
+                const key = element.textContent.trim();
+                if (translations[lang] && translations[lang][key]) {
+                    element.textContent = translations[lang][key];
+                }
+            });
+            
+            // 处理包含HTML的元素
+            const elementsWithHTML = document.querySelectorAll('[data-lang-html]');
+            elementsWithHTML.forEach(element => {
+                const key = element.getAttribute('data-lang-html');
+                if (translations[lang] && translations[lang][key]) {
+                    element.innerHTML = translations[lang][key];
+                }
+            });
+        }
+        
+        // 更新活动语言按钮状态
+        function updateActiveLangButton(lang) {
+            langZhBtn.classList.remove('active');
+            langEnBtn.classList.remove('active');
+            
+            if (lang === 'zh') {
+                langZhBtn.classList.add('active');
+            } else {
+                langEnBtn.classList.add('active');
+            }
+        }
+        
+        // 事件监听
+        langZhBtn.addEventListener('click', () => {
+            setLanguage('zh');
+            updateActiveLangButton('zh');
+        });
+        
+        langEnBtn.addEventListener('click', () => {
+            setLanguage('en');
+            updateActiveLangButton('en');
+        });
+        
+        // 初始化
+        initLanguage();
+    </script>
+</body>
+</html>
